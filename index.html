@@ -36,6 +36,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
 .pl{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;width:72px;text-align:center;color:#fff}
 .shirt{width:38px;height:38px;border-radius:10px 10px 8px 8px;background:#fff;color:#0f1a12;display:grid;place-items:center;font-weight:800;font-size:14px;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.shirt.face{width:46px;height:46px;border-radius:50%;background-size:cover;background-position:center;border:2px solid #fff;position:relative;box-shadow:0 3px 6px rgba(0,0,0,.35)}.shirt.face.gk{border-color:var(--acc)}
+.fpb{position:absolute;right:-8px;bottom:-4px;background:var(--acc);color:#0f1a12;font-size:11px;font-weight:800;border-radius:8px;padding:0 5px;line-height:16px}
+.ph{flex:none;width:40px;height:40px;border-radius:50%;border:1px dashed var(--mut);display:grid;place-items:center;overflow:hidden;cursor:pointer;font-size:11px;color:var(--mut);position:relative}
+.ph img{width:100%;height:100%;object-fit:cover}.ph input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.phx{flex:none;width:28px;min-height:28px;height:28px;padding:0;border-radius:50%;margin-left:-14px;align-self:flex-start;font-size:16px;line-height:1;z-index:1}
 .pl.empty{opacity:.55}.pl.empty .shirt{background:transparent;border:2px dashed #fff;color:#fff;box-shadow:none}
 .shirt.gk{background:var(--acc)}
 .pl b{font-size:12px;font-weight:600;line-height:1.2;margin-top:3px;background:rgba(0,0,0,.45);padding:1px 6px;border-radius:6px;max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -60,7 +65,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) #capBox.ok{background:#16351f}:root:not([data-theme=light]) #capBox.no{background:#3a1714}}
 .bud{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .bud input{width:130px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:right}
-@media(max-width:900px){.sum{grid-template-columns:minmax(0,1fr)}}@media(max-width:600px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}.pl{width:58px}.pl i{display:none}.shirt{width:28px;height:28px;font-size:12px}.pl b{font-size:10px;max-width:58px;padding:0 4px}}
+@media(max-width:900px){.sum{grid-template-columns:minmax(0,1fr)}}@media(max-width:600px){.shirt.face{width:34px;height:34px}.kv{grid-template-columns:repeat(2,minmax(0,1fr))}.pl{width:58px}.pl i{display:none}.shirt{width:28px;height:28px;font-size:12px}.pl b{font-size:10px;max-width:58px;padding:0 4px}}
 </style>
 <section class="band">
   <h1>คำนวณ FP และพ้อยซื้อตัว</h1>
@@ -222,6 +227,33 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <ul class="log" id="log"></ul>
 </section>
 
+<style>
+.bk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}
+.bk .box{gap:10px}.bk textarea{width:100%;min-height:90px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:13px/1.4 ui-monospace,monospace;padding:8px;resize:vertical}
+.bk .row2{display:flex;gap:8px;flex-wrap:wrap}.bk input[type=file]{font-size:14px;max-width:100%}
+#bkMsg{font-weight:600}#bkMsg.ok{color:var(--grass)}#bkMsg.bad{color:var(--bad)}
+@media(max-width:760px){.bk{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band">
+  <h2>สำรองและกู้คืนข้อมูล</h2>
+  <div class="mut">ข้อมูลเก็บในเบราว์เซอร์เครื่องนี้เท่านั้น สำรองไว้เป็นไฟล์หรือรหัส เพื่อย้ายไปเครื่องอื่นหรือกู้คืนถ้าข้อมูลหาย</div>
+  <div class="bk">
+    <div class="box">
+      <h3>สำรองข้อมูล</h3>
+      <div class="mut">เก็บทุกอย่าง: นักเตะ พ้อย โทเค่น สัญญา ซีซั่น และประวัติซื้อขาย</div>
+      <div class="row2"><button class="pri" id="bkDl">ดาวน์โหลดไฟล์สำรอง</button><button id="bkCp">คัดลอกรหัสสำรอง</button></div>
+      <textarea id="bkOut" readonly hidden aria-label="รหัสสำรอง"></textarea>
+    </div>
+    <div class="box">
+      <h3>กู้คืนข้อมูล</h3>
+      <label>เลือกไฟล์สำรอง (.json)<input type="file" id="bkFile" accept=".json,application/json,text/plain"></label>
+      <label>หรือวางรหัสสำรอง<textarea id="bkIn" placeholder="วางรหัสที่คัดลอกไว้ตรงนี้"></textarea></label>
+      <button class="pri" id="bkGo">กู้คืนจากรหัส</button>
+    </div>
+  </div>
+  <div id="bkMsg" class="mut" style="margin-top:10px"></div>
+</section>
+
 <script>
 {
 const POS=['GK','LB','LCB','RCB','RB','LDM','RDM','LAM','CAM','RAM','ST'];
@@ -284,6 +316,11 @@ function repView(){const sl=roleSlots(),d=roleDest(),show=d===null;$('tRepL').hi
   if(show){const v=$('tRep').value,pos=$('tPos').value;$('tRep').innerHTML=sl.map(j=>{const p=st.players[j];return `<option value="${j}">${j<11?'ตัวจริง '+(j+1):'สำรอง '+(j-10)}: ${esc(p.name)} (${esc(p.pos)})</option>`}).join('');
     if(v!==''&&sl.includes(+v))$('tRep').value=v;else{const m=sl.find(j=>st.players[j].pos===pos);if(m!==undefined)$('tRep').value=m}}
   return show?+$('tRep').value:d}
+const okImg=u=>typeof u==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u);
+function phCell(p){return `<label class="ph" title="เพิ่ม/เปลี่ยนรูป">${okImg(p.img)?`<img src="${p.img}" alt="">`:'<span>+รูป</span>'}<input type="file" accept="image/*" class="phf" aria-label="เลือกรูปนักเตะ"></label>`+(okImg(p.img)?'<button type="button" class="phx" aria-label="ลบรูป">×</button>':'')}
+function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const S=120,c=document.createElement('canvas');c.width=c.height=S;
+  const m=Math.min(im.width,im.height),sx=(im.width-m)/2,sy=Math.max(0,(im.height-m)/2-m*.08);c.getContext('2d').drawImage(im,sx,sy,m,m,0,0,S,S);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.8))};
+  im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
 function swapOpts(i){
   const me=st.players[i],occ=me.name||n(me.price);
   const o=['<option value="">⇄ เลือก</option>'];
@@ -303,7 +340,7 @@ function poolView(){
 }
 function table(){
   const r=(p,i)=>`<tr data-i="${i}"><td>${i<11?i+1:'S'+(i-10)}</td>
-  <td><div class="nm"><input data-k="name" value="${esc(p.name)}" placeholder="ชื่อ" aria-label="ชื่อนักเตะ ${i+1}"><select class="swap" aria-label="เลือกนักเตะลงช่องนี้">${swapOpts(i)}</select></div></td>
+  <td><div class="nm">${phCell(p)}<input data-k="name" value="${esc(p.name)}" placeholder="ชื่อ" aria-label="ชื่อนักเตะ ${i+1}"><select class="swap" aria-label="เลือกนักเตะลงช่องนี้">${swapOpts(i)}</select></div></td>
   <td><select data-k="pos" aria-label="ตำแหน่ง">${OPTS.map(o=>`<option${o===p.pos?' selected':''}>${o}</option>`).join('')}</select></td>
   <td><input class="num" data-k="price" type="number" inputmode="decimal" step="any" value="${esc(p.price)}" aria-label="ราคา"></td>
   <td><input class="num" data-k="fp" type="number" inputmode="decimal" step="any" value="${esc(p.fp)}" aria-label="FP"></td>
@@ -312,7 +349,7 @@ function table(){
   $('body').innerHTML=`<tr class="sep"><td colspan="7">ตัวจริง 11 คน</td></tr>`+st.players.slice(0,11).map((p,i)=>r(p,i)).join('')
    +`<tr class="sep"><td colspan="7">ตัวสำรอง 7 คน</td></tr>`+st.players.slice(11).map((p,i)=>r(p,i+11)).join('')
    +(st.pool.length?`<tr class="sep new"><td colspan="7">ซื้อมาใหม่ ${st.pool.length} คน · เลือกลงตัวจริงหรือสำรองที่ปุ่ม "จัดลงทีม"</td></tr>`+st.pool.map((p,k)=>`<tr data-p="${k}" class="newrow"><td>ใหม่</td>
-  <td><div class="nm"><input data-k="name" value="${esc(p.name)}" placeholder="ชื่อ" aria-label="ชื่อนักเตะที่ซื้อมา"><select class="place" aria-label="จัดลงทีม">${placeOpts()}</select></div></td>
+  <td><div class="nm">${phCell(p)}<input data-k="name" value="${esc(p.name)}" placeholder="ชื่อ" aria-label="ชื่อนักเตะที่ซื้อมา"><select class="place" aria-label="จัดลงทีม">${placeOpts()}</select></div></td>
   <td><select data-k="pos" aria-label="ตำแหน่ง">${OPTS.map(o=>`<option${o===p.pos?' selected':''}>${o}</option>`).join('')}</select></td>
   <td><input class="num" data-k="price" type="number" inputmode="decimal" step="any" value="${esc(p.price)}" aria-label="ราคา"></td>
   <td><input class="num" data-k="fp" type="number" inputmode="decimal" step="any" value="${esc(p.fp)}" aria-label="FP"></td>
@@ -346,7 +383,7 @@ function calc(){
   const S=P.slice(0,11),cnt={};S.forEach(p=>{if(p.name)cnt[p.pos]=(cnt[p.pos]||0)+1});
   const seen={};
   $('rows').innerHTML=S.map(p=>{const k=XY[p.pos]?p.pos:'CAM',j=seen[k]=(seen[k]||0)+1,dy=(j-1)*16*(j%2?1:-1),[a,b]=XY[k];
-   return `<div class="pl${p.name?'':' empty'}" style="left:${100-b}%;top:${Math.max(10,Math.min(90,a+dy))}%"><div class="shirt${k==='GK'?' gk':''}">${p.name?esc(fmt(n(p.fp))):'?'}</div><b>${esc(p.name||'ว่าง')}</b><i>${esc(k)} · ${esc(fmt(n(p.price)))} พ้อย</i></div>`}).join('');
+   return `<div class="pl${p.name?'':' empty'}" style="left:${100-b}%;top:${Math.max(10,Math.min(90,a+dy))}%">${p.name&&okImg(p.img)?`<div class="shirt face${k==='GK'?' gk':''}" style="background-image:url(${p.img})"><span class="fpb">${esc(fmt(n(p.fp)))}</span></div>`:`<div class="shirt${k==='GK'?' gk':''}">${p.name?esc(fmt(n(p.fp))):'?'}</div>`}<b>${esc(p.name||'ว่าง')}</b><i>${esc(k)} · ${esc(fmt(n(p.price)))} พ้อย</i></div>`}).join('');
   const miss=POS.filter(k=>!cnt[k]),dup=POS.filter(k=>cnt[k]>1);
   $('pstat').innerHTML=(miss.length?`<div class="warn">ยังไม่มี: ${miss.join(', ')}${dup.length?' · ซ้ำ: '+dup.join(', '):''}</div>`:`<div class="warn" style="background:var(--grass)">4-2-3-1 ครบ 11 ตำแหน่ง</div>`);
   const pc=PLANS.slice(1).map(o=>[o,P.filter(p=>p.plan===o)]).filter(x=>x[1].length);
@@ -359,7 +396,10 @@ function calc(){
 }
 
 let typing=false;
-$('body').addEventListener('change',e=>{const t=e.target;
+const rowP=el=>{const tr=el.closest('tr[data-i],tr[data-p]');return tr.dataset.p!==undefined?st.pool[+tr.dataset.p]:st.players[+tr.dataset.i]};
+$('body').addEventListener('click',e=>{const b=e.target.closest('.phx');if(!b)return;e.preventDefault();snap();delete rowP(b).img;table();calc()});
+$('body').addEventListener('change',async e=>{const t=e.target;
+  if(t.classList.contains('phf')){const f=t.files[0];if(!f)return;const p=rowP(t);try{const d=await shrink(f);snap();p.img=d;table();calc();$('msg').textContent=`ใส่รูป ${p.name||'นักเตะ'} แล้ว`}catch(_){$('msg').textContent='เปิดรูปนี้ไม่ได้ ลองรูปอื่น'}return}
   if(t.classList.contains('place')&&t.value!==''){const k=+t.closest('tr[data-p]').dataset.p,j=+t.value,cur=st.players[j],p=st.pool[k];snap();
     st.pool.splice(k,1);if(cur.name||n(cur.price))st.pool.push(cur);st.players[j]=p;table();calc();
     $('msg').textContent=`${p.name} ลง${j<11?'ตัวจริง '+(j+1):'สำรอง '+(j-10)} แล้ว`+(cur.name?` · ${cur.name} ย้ายไปรอจัด`:'');
@@ -401,6 +441,24 @@ $('rGo').addEventListener('click',()=>{const y=Math.round(n($('rYears').value));
   const list=t==='all'?everyone():[t[0]==='i'?st.players[+t.slice(1)]:st.pool[+t.slice(1)]];
   list.forEach(p=>p.con=n(p.con)+y);table();calc();
   $('seaMsg').textContent=t==='all'?`ต่อสัญญาทุกคน +${y} ปีแล้ว`:`ต่อสัญญา ${list[0].name} +${y} ปี · ตอนนี้เหลือ ${fmt(n(list[0].con))} ปี`});
+const bkMsg=(t,ok)=>{$('bkMsg').textContent=t;$('bkMsg').className=ok?'ok':'bad'};
+const bkData=()=>JSON.stringify({app:'fpcalc',saved:new Date().toLocaleString('th-TH'),data:st});
+function restore(txt){let o;try{o=JSON.parse(txt.trim())}catch(e){bkMsg('รหัสหรือไฟล์ไม่ถูกต้อง อ่านข้อมูลไม่ได้');return}
+  const d=o&&o.data?o.data:o;
+  if(!d||!Array.isArray(d.players)||d.players.length!==18){bkMsg('ไฟล์นี้ไม่ใช่ข้อมูลสำรองของเว็บนี้');return}
+  snap();st=d;['tx','pool','exp'].forEach(k=>{if(!Array.isArray(st[k]))st[k]=[]});st.v=2;
+  table();calc();$('tSlot').dispatchEvent(new Event('change'));
+  bkMsg('กู้คืนข้อมูลสำเร็จ'+(o.saved?` (สำรองไว้เมื่อ ${o.saved})`:'')+' · กดย้อนกลับได้ถ้าเลือกผิด',true)}
+$('bkDl').addEventListener('click',()=>{
+  try{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([bkData()],{type:'application/json'}));
+    a.href=u;a.download=`fp-backup-ss${n(st.season)||1}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
+    bkMsg('ดาวน์โหลดไฟล์สำรองแล้ว (ถ้าไม่มีไฟล์ขึ้น ให้ใช้ปุ่มคัดลอกรหัสแทน)',true)}
+  catch(e){bkMsg('ดาวน์โหลดไม่ได้ในหน้านี้ ใช้ปุ่มคัดลอกรหัสแทน')}});
+$('bkCp').addEventListener('click',async()=>{const t=bkData();$('bkOut').hidden=false;$('bkOut').value=t;
+  try{await navigator.clipboard.writeText(t);bkMsg('คัดลอกรหัสแล้ว เอาไปวางเก็บในโน้ตได้เลย',true)}
+  catch(e){$('bkOut').select();bkMsg('คัดลอกอัตโนมัติไม่ได้ กดค้างที่กล่องรหัสแล้วเลือกคัดลอกเอง',true)}});
+$('bkFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{restore(String(rd.result));e.target.value=''};rd.readAsText(f)});
+$('bkGo').addEventListener('click',()=>{const t=$('bkIn').value;if(!t.trim()){bkMsg('วางรหัสสำรองก่อน');return}restore(t);$('bkIn').value=''});
 $('sortFp').addEventListener('click',()=>{snap();const s=st.players.slice(0,11).sort((a,b)=>n(b.fp)-n(a.fp));st.players=[...s,...st.players.slice(11)];table();calc()});
 const firstEmpty=()=>{const e=st.players.findIndex(p=>!p.name&&!n(p.price));return e<0?0:e};
 const isEmpty=p=>!p.name&&!n(p.price);
