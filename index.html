@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>คำนวณ FP และพ้อยทีม</title>
+<meta name="claude:search" content="เครื่องคิดเลขสำหรับเกมจัดทีมฟุตบอล ใส่นักเตะตัวจริง 11 คนและตัวสำรอง 7 คน พร้อมราคาพ้อยและค่า FP ระบบรวมพ้อยที่ใช้ พ้อยคงเหลือ และ FP รวม กำหนดแผนต่อไปของนักเตะแต่ละคน มีตลาดซื้อขายนักเตะด้วยพ้อยพร้อมประวัติการซื้อขาย แสดงผลบนสนามฟุตบอลสีเขียว คล้ายเครื่องมือจัดทีมแฟนตาซีฟุตบอล">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: สนุก กระชับ แบบโปรแกรมจัดทีมในเกม
+   IDEA: กระดานแท็กติกข้างสนาม
+   PICTURE: สนามหญ้าเขียวพร้อมเสื้อนักเตะ 11 ตัว และม้านั่งสำรอง
+   COLOUR+TYPE: เขียวสนาม, ขาวเส้นสนาม, เหลืองเน้น / Kanit
+   LAYOUT: สนามซ้าย ตัวเลขผลรวมใหญ่ขวา รายชื่อด้านล่าง */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f2,#0f1712);--card:light-dark(#fff,#18231c);--ink:light-dark(#0f1a12,#eef3ee);--mut:light-dark(#5b6b5f,#9fb0a3);--line:light-dark(#dfe5df,#2a3a2f);--grass:#1f8a3f;--grass2:#197435;--acc:#ffd21f;--bad:#e5372b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Kanit,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,14px);max-width:1240px;margin:auto}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.05;margin:0 0 4px;font-weight:800}
+h2{font-size:22px;margin:0 0 10px}
+.mut{color:var(--mut);font-size:14px}
+button,input,select{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--grass);color:#fff;border-color:var(--grass)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:14px}
+.pitch{position:relative;background:repeating-linear-gradient(90deg,var(--grass) 0 6.25%,var(--grass2) 6.25% 12.5%);border-radius:16px;aspect-ratio:16/9;width:min(100%,calc(72vh*16/9));margin:auto;overflow:hidden;box-shadow:inset 0 0 0 3px rgba(255,255,255,.7)}
+.pitch svg.lines{position:absolute;inset:0;width:100%;height:100%}
+
+.pl{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;width:72px;text-align:center;color:#fff}
+.shirt{width:38px;height:38px;border-radius:10px 10px 8px 8px;background:#fff;color:#0f1a12;display:grid;place-items:center;font-weight:800;font-size:14px;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.pl.empty{opacity:.55}.pl.empty .shirt{background:transparent;border:2px dashed #fff;color:#fff;box-shadow:none}
+.shirt.gk{background:var(--acc)}
+.pl b{font-size:12px;font-weight:600;line-height:1.2;margin-top:3px;background:rgba(0,0,0,.45);padding:1px 6px;border-radius:6px;max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl i{font-style:normal;font-size:11px;color:var(--acc);white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.warn{display:inline-block;margin:8px 6px 0 0;line-height:1.3;background:var(--bad);color:#fff;font-size:13px;padding:2px 10px;border-radius:8px}
+.sum{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:12px}
+.big{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.big .n{font-size:clamp(40px,6vw,60px);font-weight:800;line-height:1}
+.big.over .n{color:var(--bad)}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.kv .big{display:flex;flex-direction:column;justify-content:space-between}
+.kv .big .n{font-size:30px}
+.col{display:flex;flex-direction:column;gap:12px}
+.trow{display:flex;align-items:center;gap:14px;margin:6px 0 10px}
+.trow button{width:48px;height:48px;padding:0;font-size:26px;line-height:1;border-radius:50%}
+.tok .n{font-size:clamp(40px,6vw,60px);font-weight:800;line-height:1;color:#b8860b}
+.tok .bud input{width:110px}
+.cap{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);margin-top:8px;flex-wrap:wrap}
+.cap input{width:84px;min-height:40px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-align:right;font-size:16px}
+#capBox.ok{background:#e3f5e8;border-color:var(--grass)}#capBox.ok .n{color:var(--grass)}
+#capBox.no{background:#fde6e4;border-color:var(--bad)}#capBox.no .n{color:var(--bad)}
+:root[data-theme=dark] #capBox.ok{background:#16351f}:root[data-theme=dark] #capBox.no{background:#3a1714}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #capBox.ok{background:#16351f}:root:not([data-theme=light]) #capBox.no{background:#3a1714}}
+.bud{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bud input{width:130px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:right}
+@media(max-width:900px){.sum{grid-template-columns:minmax(0,1fr)}}@media(max-width:600px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}.pl{width:58px}.pl i{display:none}.shirt{width:28px;height:28px;font-size:12px}.pl b{font-size:10px;max-width:58px;padding:0 4px}}
+</style>
+<section class="band">
+  <h1>คำนวณ FP และพ้อยซื้อตัว</h1>
+  <div class="mut">ใส่ตัวจริง 11 คน ตัวสำรอง 7 คน ระบบรวมพ้อยและ FP ให้อัตโนมัติ (พ้อยเริ่มที่ 0 ขายนักเตะได้พ้อยเพิ่ม ซื้อนักเตะใช้พ้อย · ข้อมูลตัวอย่างใส่ไว้ให้ลองเล่น แก้ได้เลย)</div>
+  <div class="top">
+    <div class="pitch" id="pitch">
+      <svg class="lines" viewBox="0 0 160 90" fill="none" stroke="rgba(255,255,255,.6)" stroke-width=".5">
+        <line x1="80" y1="0" x2="80" y2="90"/><circle cx="80" cy="45" r="11"/>
+        <rect x="0" y="20" width="22" height="50"/><rect x="0" y="33" width="8" height="24"/>
+        <rect x="138" y="20" width="22" height="50"/><rect x="152" y="33" width="8" height="24"/>
+      </svg>
+      <div id="rows"></div>
+    </div>
+    <div id="pstat" style="margin-top:-8px"></div>
+    <div class="sum">
+      <div class="col">
+      <div class="big" id="budBox">
+        <div class="mut">พ้อยคงเหลือ</div>
+        <div class="n" id="left">0</div>
+        <div class="mut" id="usedTxt"></div>
+        <div class="bud" style="margin-top:12px"><label for="budget">พ้อยเริ่มต้น</label><input id="budget" type="number" inputmode="numeric" step="any"></div>
+      </div>
+      <div class="big tok" id="tokBox">
+        <div class="mut">โทเค่น (ไว้ซื้อของ)</div>
+        <div class="n" id="tok">0</div>
+        <div class="bud" style="margin-top:12px"><label for="tokIn">โทเค่นที่มี</label><input id="tokIn" type="number" inputmode="numeric" min="0" step="any"></div>
+        <div class="mut" id="tokMsg"></div>
+      </div>
+      </div>
+      <div class="kv">
+        <div class="big"><div class="mut">FP ตัวจริง</div><div class="n" id="fpS">0</div></div>
+        <div class="big"><div class="mut">FP ตัวสำรอง</div><div class="n" id="fpB">0</div></div>
+        <div class="big" id="capBox"><div class="mut">FP รวม ตัวจริง+สำรอง</div><div class="n" id="fpT">0</div><label class="cap">FP ทั้งหมดได้ <input id="fpCap" type="number" inputmode="decimal" step="any" placeholder="เช่น 100" aria-label="FP ทั้งหมดที่ได้"></label><div class="mut" id="capTxt"></div></div>
+        <div class="big"><div class="mut">FP ต่อ 1 พ้อย</div><div class="n" id="val">0</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.tbl{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.tbl th{text-align:left;font-size:14px;color:var(--mut);font-weight:600;padding:8px;border-bottom:1px solid var(--line)}
+.tbl td{padding:6px 8px;border-bottom:1px solid var(--line)}
+.tbl tr.sep td{background:var(--grass);color:#fff;font-weight:600;padding:6px 10px}
+.tbl input,.tbl select{width:100%;min-height:40px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.tbl input.num{text-align:right;max-width:110px}
+.nm{display:flex;gap:6px}.tbl tr.sep.new td{background:#b8860b}.tbl tr.newrow td{background:color-mix(in srgb,var(--acc) 14%,var(--card))}.tbl .nm select.place{width:auto;flex:none;max-width:120px;background:#b8860b;color:#fff;border-color:#b8860b;font-size:14px}.nm input{flex:1 1 auto}.tbl .nm select.swap{width:auto;flex:none;max-width:96px;background:var(--grass);color:#fff;border-color:var(--grass);font-size:14px}
+.poolbox{margin-top:14px}.poolbox:not(:empty){background:var(--card);border:2px solid var(--acc);border-radius:14px;padding:14px}.poolbox h3{margin:0 0 4px;font-size:18px}.poolbox.flash{background:color-mix(in srgb,var(--acc) 30%,var(--card))}
+.tbl tr.flash td{background:color-mix(in srgb,var(--acc) 35%,transparent);transition:background .4s}
+.tbl tr.best td:first-child{box-shadow:inset 4px 0 0 var(--acc)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.chips span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px}.chips b{color:var(--grass)}
+.season{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 18px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.sea1,.sea2{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.sn{font-size:32px;font-weight:800;line-height:1}
+.sea2 select,.sea2 input{min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.sea2 select{flex:1 1 180px;max-width:320px}.sea2 input{width:72px;text-align:right}#expBox{grid-column:1/-1}#expBox:empty{display:none}
+.exp h3{margin:4px 0;font-size:18px;color:var(--bad)}.exp ul{list-style:none;padding:0;margin:6px 0 0;border:2px solid var(--bad);border-radius:12px}
+.exp li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line)}.exp li:last-child{border-bottom:0}
+.exp li b{flex:1 1 160px}.exp input{width:64px;min-height:40px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-align:right}
+.exp button{min-height:40px}.exp .no{border-color:var(--bad);color:var(--bad)}.exp .all{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#seaMsg{grid-column:1/-1}#seaMsg:empty{display:none}
+.tbl input.con{max-width:70px}.tbl input.con.exp{border-color:var(--bad);color:var(--bad);font-weight:600;background:color-mix(in srgb,var(--bad) 10%,var(--bg))}
+@media(max-width:700px){.season{grid-template-columns:minmax(0,1fr)}}
+.full{border-radius:12px;padding:10px 14px;font-weight:600;margin-bottom:12px;color:#fff;background:var(--grass)}.full.no{background:var(--bad)}.full span{font-weight:400;opacity:.9}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.note{font-size:14px;color:var(--mut);margin-top:6px}
+@media(max-width:600px){.stack tr.sep{display:block}.stack td{padding-inline-start:6.5em}.stack td::before{width:6em;margin-inline-start:-6.5em}.tbl input.num{max-width:none}}
+</style>
+<section class="band">
+  <h2>รายชื่อนักเตะ</h2>
+  <div id="full" class="full"></div>
+  <div class="acts">
+    <button class="pri" id="sortFp">เรียงตัวจริงตาม FP สูงสุด</button>
+    <button id="copy">คัดลอกสรุปทีม</button>
+    <button id="clear">ล้างทั้งหมด</button>
+    <button id="undo" disabled>ย้อนกลับ</button>
+  </div>
+  <div class="season">
+    <div class="sea1"><div class="mut">ซีซั่นที่</div><div class="sn" id="seaN">1</div><button class="pri" id="endSea">จบซีซั่น (สัญญาทุกคน −1 ปี)</button></div>
+    <div class="sea2">
+      <b>ต่อสัญญา</b>
+      <select id="rTarget" aria-label="ต่อสัญญาให้ใคร"></select>
+      <input id="rYears" type="number" inputmode="numeric" min="1" step="1" value="1" aria-label="จำนวนปี"><span>ปี</span>
+      <button class="pri" id="rGo">ต่อสัญญา</button>
+    </div>
+    <div class="mut" id="seaMsg"></div>
+    <div id="expBox"></div>
+  </div>
+  <table class="tbl stack">
+    <thead><tr><th>#</th><th>ชื่อนักเตะ</th><th>ตำแหน่ง</th><th>ราคา (พ้อย)</th><th>FP</th><th>สัญญา (ปี)</th><th>แผนต่อไป</th></tr></thead>
+    <tbody id="body"></tbody>
+  </table>
+  <div class="chips" id="plans"></div>
+  <div id="pool" class="poolbox"></div>
+  <div class="note" id="msg">แถบสีเหลืองด้านซ้าย = นักเตะที่คุ้มที่สุด (FP ต่อพ้อยสูงสุด) ข้อมูลบันทึกไว้ในเบราว์เซอร์นี้อัตโนมัติ</div>
+</section>
+
+<style>
+.mk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.box h3,.band h3{margin:0;font-size:18px}
+[hidden]{display:none!important}
+.box label{display:flex;flex-direction:column;font-size:14px;color:var(--mut);gap:4px}
+.box input,.box select,.adj input{min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.box.res{background:var(--grass);color:#fff;border-color:var(--grass)}
+.box.res .mut{color:rgba(255,255,255,.8)}
+.box.res .n{font-size:clamp(36px,5vw,52px);font-weight:800;line-height:1}
+.box.res.over{background:var(--bad);border-color:var(--bad)}
+.box.res button{background:#fff;color:#0f1a12;border:0;font-weight:600;margin-top:auto}
+.adj{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 22px}
+.adj input{width:auto;flex:1 1 140px}
+.log{list-style:none;padding:0;margin:10px 0 0;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.log li{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.log li:last-child{border-bottom:0}
+.log .d{white-space:nowrap;font-weight:600}
+.pos{color:var(--grass)}.neg{color:var(--bad)}
+@media(max-width:760px){.mk{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band">
+  <h2>ตลาดซื้อขายนักเตะ</h2>
+  <div class="mut">เลือกนักเตะที่จะขาย ใส่ราคาที่ขายได้ แล้วใส่นักเตะที่ซื้อเข้ามาแทน พ้อยคงเหลือจะคำนวณให้อัตโนมัติ</div>
+  <div class="mk">
+    <div class="box">
+      <h3>ขายออก</h3>
+      <label>เลือกนักเตะในทีม<select id="tSlot"></select></label>
+      <label id="tOutL" hidden>ชื่อนักเตะที่ขาย<input id="tOut" placeholder="พิมพ์ชื่อเอง"></label>
+      <label>ราคาที่ขายได้ (พ้อย)<input id="tSell" type="number" inputmode="decimal" step="any"></label>
+      <div class="mut" id="tPaid"></div>
+    </div>
+    <div class="box">
+      <h3>ซื้อเข้า</h3>
+      <label>ชื่อนักเตะใหม่<input id="tName" placeholder="เว้นว่าง = ขายอย่างเดียว"></label>
+      <label>ลงเป็น<select id="tRole"><option value="s">ตัวจริง</option><option value="b">ตัวสำรอง</option><option value="w">ยังไม่จัด (ไปแถวซื้อมาใหม่)</option></select></label>
+      <label id="tRepL" hidden>ช่องเต็มแล้ว เลือกคนที่จะให้ออกไปรอจัด<select id="tRep"></select></label>
+      <select id="tDest" hidden aria-hidden="true"></select>
+      <div class="mut" id="tDestTxt"></div>
+      <label>ตำแหน่ง<select id="tPos"><option>ST</option><option>CAM</option><option>LAM</option><option>RAM</option><option>LDM</option><option>RDM</option><option>LB</option><option>RB</option><option>RCB</option><option>LCB</option><option>GK</option></select></label>
+      <label>ราคาซื้อ (พ้อย)<input id="tBuy" type="number" inputmode="decimal" step="any" value="0"></label>
+      <label>FP<input id="tFp" type="number" inputmode="decimal" step="any" value="0"></label>
+      <label>สัญญา (ปี)<input id="tCon" type="number" inputmode="numeric" min="0" step="1" placeholder="เช่น 3"></label>
+    </div>
+    <div class="box res" id="tBox">
+      <div class="mut">พ้อยคงเหลือหลังซื้อขาย</div>
+      <div class="n" id="tAfter">0</div>
+      <div id="tDiff"></div>
+      <button id="tGo">ยืนยันซื้อขาย</button>
+    </div>
+  </div>
+
+  <h3 style="margin-top:22px">ปรับพ้อยอื่นๆ</h3>
+  <div class="mut">เช่น ได้รางวัลจากการแข่ง (ใส่เป็นบวก) หรือจ่ายค่าเหนื่อย (ใส่เป็นลบ)</div>
+  <div class="adj">
+    <input id="aAmt" type="number" inputmode="decimal" step="any" placeholder="จำนวนพ้อย เช่น 50 หรือ -20" aria-label="จำนวนพ้อย">
+    <input id="aNote" placeholder="หมายเหตุ" aria-label="หมายเหตุ">
+    <button class="pri" id="aGo">บันทึก</button>
+  </div>
+
+  <h3>ประวัติการซื้อขาย</h3>
+  <div class="mut" id="netTxt"></div>
+  <ul class="log" id="log"></ul>
+</section>
+
+<script>
+{
+const POS=['GK','LB','LCB','RCB','RB','LDM','RDM','LAM','CAM','RAM','ST'];
+const OPTS=['ST','CAM','LAM','RAM','LDM','RDM','LB','RB','RCB','LCB','GK'];
+const PLANS=['— ยังไม่กำหนด —','ขาย','แลกเปลี่ยน','GOD','นักเตะรักสโมสร','ย่อยตลาด+30','ย่อยตลาด+60','ฮาคิ'];
+const XY={ST:[50,9],LAM:[15,30],CAM:[50,32],RAM:[85,30],LDM:[30,51],RDM:[70,51],LB:[12,66],LCB:[37,72],RCB:[63,72],RB:[88,66],GK:[50,91]};
+const sample={budget:0,players:[
+['ผู้รักษาประตู A','GK',45,6],['แบ็กซ้าย B','LB',55,7],['เซ็นเตอร์ C','LCB',50,6.5],['เซ็นเตอร์ D','RCB',60,7.5],['แบ็กขวา E','RB',40,5.5],
+['มิดรับ F','LDM',70,8],['มิดรับ G','RDM',65,7.5],['ปีกซ้าย H','LAM',80,9],['เพลย์เมกเกอร์ I','CAM',85,9],['ปีกขวา J','RAM',75,8.5],['กองหน้า K','ST',95,10],
+['สำรอง GK','GK',20,3],['สำรอง LCB','LCB',25,4],['สำรอง RB','RB',22,3.5],['สำรอง LDM','LDM',30,4.5],['สำรอง CAM','CAM',28,4],['สำรอง RAM','RAM',35,5],['สำรอง ST','ST',30,4.5]
+].map(([name,pos,price,fp],i)=>({name,pos,price,fp,con:[3,2,1,4,2,3,1,2,5,3,4,1,2,1,3,2,1,2][i]}))};
+let st,hist=[];
+try{st=JSON.parse(localStorage.getItem('fpcalc1'))}catch(e){}
+if(!st||!Array.isArray(st.players)||st.players.length!==18)st=JSON.parse(JSON.stringify(sample));
+if(!Array.isArray(st.tx))st.tx=[];
+if(!Array.isArray(st.pool))st.pool=[];
+if(!Array.isArray(st.exp))st.exp=[];
+if(st.v!==2){st.v=2;st.budget=0;st.tx.forEach(t=>{if(t.t==='trade')t.delta=(parseFloat(t.sell)||0)-(parseFloat(t.buy)||0)})}
+st.players.forEach((p,i)=>{if(!POS.includes(p.pos))p.pos=POS[i%11]});
+const $=id=>document.getElementById(id);
+const slotName=(p,i)=>`${i<11?'ตัวจริง '+(i+1):'สำรอง '+(i-10)}: ${p.name||'(ว่าง)'} ${p.pos}`;
+function leftNow(){return n(st.budget)+st.tx.reduce((a,t)=>a+n(t.delta),0)}
+function preview(){
+  const i=+$('tSlot').value,p=i<=-100?st.pool[-100-i]||{}:i<0?{}:st.players[i]||{},after=leftNow()+(i===-2?0:n($('tSell').value))-n($('tBuy').value);
+  const pr=n($('tSell').value)-n(p.price);
+  $('tOutL').hidden=i!==-1;$('tSell').closest('label').hidden=i===-2;
+  {const d=repView(),nm=$('tName').value.trim();$('tDestTxt').textContent=!nm?'':d<0?'จะไปอยู่แถว "ซื้อมาใหม่" ในตาราง':`จะลง${d<11?'ตัวจริง '+(d+1):'สำรอง '+(d-10)}`+(st.players[d].name&&d!==+$('tSlot').value?` แทน ${st.players[d].name} (คนเดิมไปรอจัด)`:'');}
+  $('tPaid').textContent=i===-2?'ไม่ขายใคร ซื้อนักเตะเข้าอย่างเดียว':i<0?'พิมพ์ชื่อนักเตะที่ขายเอง ถ้าชื่อตรงกับคนในทีม จะเอาออกจากรายชื่อให้':p.name||n(p.price)?`เดิมซื้อมา ${fmt(n(p.price))} พ้อย → ${pr>=0?'กำไร':'ขาดทุน'} ${fmt(Math.abs(pr))} พ้อย`:'ช่องนี้ว่าง ซื้อนักเตะใหม่ใส่ได้เลย';
+  $('tAfter').textContent=fmt(after);
+  $('tDiff').textContent=after<0?'พ้อยไม่พอ!':`ตอนนี้มี ${fmt(leftNow())} พ้อย`;
+  $('tBox').classList.toggle('over',after<0);
+}
+function market(){
+  const s=$('tSlot'),v=s.value;
+  s.innerHTML=st.players.map((p,i)=>`<option value="${i}">${esc(slotName(p,i))}</option>`).join('')+st.pool.map((p,k)=>`<option value="${-100-k}">ที่ซื้อมา: ${esc(p.name)} ${esc(p.pos)}</option>`).join('')+'<option value="-1">พิมพ์ชื่อเอง (ไม่อยู่ในรายชื่อ)</option><option value="-2">ไม่ขาย (ซื้ออย่างเดียว)</option>';
+  const d=$('tDest'),dv=d.value;d.innerHTML=st.players.map((p,i)=>`<option value="${i}">${esc(slotName(p,i))}</option>`).join('');if(dv!=='')d.value=dv;
+  if(v!=='')s.value=v;
+  const net=st.tx.reduce((a,t)=>a+n(t.delta),0);
+  $('netTxt').textContent=st.tx.length?`ผลรวมจากตลาดและการปรับพ้อย: ${net>=0?'+':''}${fmt(net)} พ้อย`:'';
+  $('log').innerHTML=st.tx.length?st.tx.slice().reverse().map(t=>{
+    const c=n(t.delta)>=0?'pos':'neg',d=`<span class="d ${c}">${n(t.delta)>=0?'+':''}${fmt(n(t.delta))}</span>`;
+    return t.t==='adj'?`<li><span>${esc(t.date)} · ปรับพ้อย ${esc(t.note||'')}</span>${d}</li>`
+      :`<li><span>${esc(t.date)} · ${t.out?`ขาย ${esc(t.out)} ${fmt(n(t.sell))} พ้อย`:'ไม่ได้ขาย'}${t.in?` · ซื้อ ${esc(t.in)} ${fmt(n(t.buy))} พ้อย`:''}</span>${d}</li>`}).join('')
+    :'<li class="mut">ยังไม่มีการซื้อขาย</li>';
+  preview();
+}
+const today=()=>new Date().toLocaleDateString('th-TH',{day:'numeric',month:'short'});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n=v=>{const x=parseFloat(v);return isFinite(x)?x:0};
+const fmt=x=>Math.round(x*100)/100;
+const save=()=>{try{localStorage.setItem('fpcalc1',JSON.stringify(st))}catch(e){}};
+const snap=()=>{hist.push(JSON.stringify(st));if(hist.length>30)hist.shift();$('undo').disabled=false};
+
+function roleSlots(){const role=$('tRole').value;return role==='s'?[...Array(11).keys()]:role==='b'?[...Array(7).keys()].map(x=>x+11):[]}
+function roleDest(){const sl=roleSlots();if(!sl.length)return -1;const pos=$('tPos').value,i=+$('tSlot').value,E=j=>!st.players[j].name&&!n(st.players[j].price);
+  if(i>=0&&sl.includes(i))return i;
+  let m=sl.find(j=>E(j)&&st.players[j].pos===pos);if(m!==undefined)return m;
+  m=sl.find(E);if(m!==undefined)return m;return null}
+function repView(){const sl=roleSlots(),d=roleDest(),show=d===null;$('tRepL').hidden=!show;
+  if(show){const v=$('tRep').value,pos=$('tPos').value;$('tRep').innerHTML=sl.map(j=>{const p=st.players[j];return `<option value="${j}">${j<11?'ตัวจริง '+(j+1):'สำรอง '+(j-10)}: ${esc(p.name)} (${esc(p.pos)})</option>`}).join('');
+    if(v!==''&&sl.includes(+v))$('tRep').value=v;else{const m=sl.find(j=>st.players[j].pos===pos);if(m!==undefined)$('tRep').value=m}}
+  return show?+$('tRep').value:d}
+function swapOpts(i){
+  const me=st.players[i],occ=me.name||n(me.price);
+  const o=['<option value="">⇄ เลือก</option>'];
+  if(st.pool.length)o.push('<optgroup label="ซื้อมาใหม่">'+st.pool.map((p,k)=>`<option value="p${k}">${esc(p.name)} (${esc(p.pos)}) FP ${esc(fmt(n(p.fp)))}</option>`).join('')+'</optgroup>');
+  o.push('<optgroup label="สลับกับคนในทีม">'+st.players.map((p,j)=>j===i||!(p.name||n(p.price))?'':`<option value="s${j}">${j<11?'ตัวจริง':'สำรอง'}: ${esc(p.name)} (${esc(p.pos)})</option>`).join('')+'</optgroup>');
+  if(occ)o.push('<option value="out">เอาออกไปพัก (ไปแถวรอจัด)</option>');
+  return o.join('');
+}
+function placeOpts(){
+  const lab=(p,j)=>`${p.name||n(p.price)?'แทน '+esc(p.name||'?'):'ช่องว่าง'} (${esc(p.pos)})`;
+  return '<option value="">จัดลงทีม ▾</option><optgroup label="ตัวจริง">'+st.players.slice(0,11).map((p,j)=>`<option value="${j}">ตัวจริง ${j+1}: ${lab(p,j)}</option>`).join('')
+   +'</optgroup><optgroup label="ตัวสำรอง">'+st.players.slice(11).map((p,j)=>`<option value="${j+11}">สำรอง ${j+1}: ${lab(p,j+11)}</option>`).join('')+'</optgroup>';
+}
+function poolView(){
+  $('pool').innerHTML='';return;
+  $('pool').innerHTML=st.pool.length?`<h3>นักเตะที่ซื้อมา รอจัดลงทีม (${st.pool.length})</h3><div class="mut">กด "⇄ เลือก" ในช่องชื่อของแถวที่ต้องการ เพื่อส่งลงตัวจริงหรือตัวสำรอง</div><div class="chips">`+st.pool.map(p=>`<span>${esc(p.name)} · ${esc(p.pos)} · ${esc(fmt(n(p.price)))} พ้อย · FP <b>${esc(fmt(n(p.fp)))}</b></span>`).join('')+'</div>':'';
+}
+function table(){
+  const r=(p,i)=>`<tr data-i="${i}"><td>${i<11?i+1:'S'+(i-10)}</td>
+  <td><div class="nm"><input data-k="name" value="${esc(p.name)}" placeholder="ชื่อ" aria-label="ชื่อนักเตะ ${i+1}"><select class="swap" aria-label="เลือกนักเตะลงช่องนี้">${swapOpts(i)}</select></div></td>
+  <td><select data-k="pos" aria-label="ตำแหน่ง">${OPTS.map(o=>`<option${o===p.pos?' selected':''}>${o}</option>`).join('')}</select></td>
+  <td><input class="num" data-k="price" type="number" inputmode="decimal" step="any" value="${esc(p.price)}" aria-label="ราคา"></td>
+  <td><input class="num" data-k="fp" type="number" inputmode="decimal" step="any" value="${esc(p.fp)}" aria-label="FP"></td>
+  <td><input class="num con${p.con!==undefined&&p.con!==''&&n(p.con)<=0?' exp':''}" data-k="con" type="number" inputmode="numeric" min="0" step="1" value="${esc(p.con??'')}" placeholder="ปี" aria-label="สัญญากี่ปี"></td>
+  <td><select data-k="plan" aria-label="แผนต่อไป">${PLANS.map((o,k)=>`<option value="${k?o:''}"${(p.plan||'')===(k?o:'')?' selected':''}>${o}</option>`).join('')}</select></td></tr>`;
+  $('body').innerHTML=`<tr class="sep"><td colspan="7">ตัวจริง 11 คน</td></tr>`+st.players.slice(0,11).map((p,i)=>r(p,i)).join('')
+   +`<tr class="sep"><td colspan="7">ตัวสำรอง 7 คน</td></tr>`+st.players.slice(11).map((p,i)=>r(p,i+11)).join('')
+   +(st.pool.length?`<tr class="sep new"><td colspan="7">ซื้อมาใหม่ ${st.pool.length} คน · เลือกลงตัวจริงหรือสำรองที่ปุ่ม "จัดลงทีม"</td></tr>`+st.pool.map((p,k)=>`<tr data-p="${k}" class="newrow"><td>ใหม่</td>
+  <td><div class="nm"><input data-k="name" value="${esc(p.name)}" placeholder="ชื่อ" aria-label="ชื่อนักเตะที่ซื้อมา"><select class="place" aria-label="จัดลงทีม">${placeOpts()}</select></div></td>
+  <td><select data-k="pos" aria-label="ตำแหน่ง">${OPTS.map(o=>`<option${o===p.pos?' selected':''}>${o}</option>`).join('')}</select></td>
+  <td><input class="num" data-k="price" type="number" inputmode="decimal" step="any" value="${esc(p.price)}" aria-label="ราคา"></td>
+  <td><input class="num" data-k="fp" type="number" inputmode="decimal" step="any" value="${esc(p.fp)}" aria-label="FP"></td>
+  <td><input class="num con${p.con!==undefined&&p.con!==''&&n(p.con)<=0?' exp':''}" data-k="con" type="number" inputmode="numeric" min="0" step="1" value="${esc(p.con??'')}" placeholder="ปี" aria-label="สัญญากี่ปี"></td>
+  <td><select data-k="plan" aria-label="แผนต่อไป">${PLANS.map((o,j)=>`<option value="${j?o:''}"${(p.plan||'')===(j?o:'')?' selected':''}>${o}</option>`).join('')}</select></td></tr>`).join(''):'');
+  poolView();
+  $('seaN').textContent=n(st.season)||1;
+  $('expBox').innerHTML=st.exp.length?`<div class="exp"><h3>หมดสัญญา รอต่อสัญญา (${st.exp.length})</h3><div class="mut">ต่อสัญญา = กลับเข้าทีม · ไม่ต่อ = ขายออก 0 พ้อย</div><ul>`+st.exp.map((e,k)=>`<li data-x="${k}"><b>${esc(e.p.name)} <span class="mut">${esc(e.p.pos)} · FP ${esc(fmt(n(e.p.fp)))} · เดิมอยู่${e.from<0?'แถวซื้อมาใหม่':e.from<11?'ตัวจริง '+(e.from+1):'สำรอง '+(e.from-10)}</span></b><input type="number" inputmode="numeric" min="1" step="1" value="1" aria-label="ต่อกี่ปี"><span>ปี</span><button class="pri" data-a="yes">ต่อสัญญา</button><button class="no" data-a="no">ไม่ต่อ (ขาย 0 พ้อย)</button></li>`).join('')+`</ul><div class="all"><button class="pri" data-a="yesall">ต่อทุกคน 1 ปี</button><button class="no" data-a="noall">ไม่ต่อทุกคน</button></div></div>`:'';
+  {const v=$('rTarget').value,all=[...st.players.map((p,i)=>[p,'i'+i,i<11?'ตัวจริง':'สำรอง']),...st.pool.map((p,k)=>[p,'p'+k,'ซื้อมาใหม่'])].filter(x=>x[0].name);
+   $('rTarget').innerHTML='<option value="all">ทุกคนในทีม</option>'+all.map(([p,id,g])=>`<option value="${id}">${esc(p.name)} (${g} · เหลือ ${esc(p.con===undefined||p.con===''?'-':fmt(n(p.con)))} ปี)</option>`).join('');
+   if([...$('rTarget').options].some(o=>o.value===v))$('rTarget').value=v;}
+  $('budget').value=st.budget;$('tok').textContent=fmt(n(st.token));$('tokIn').value=n(st.token);$('fpCap').value=st.fpCap||'';
+}
+
+function calc(){
+  const P=st.players,used=P.reduce((a,p)=>a+n(p.price),0);
+  const fS=P.slice(0,11).reduce((a,p)=>a+n(p.fp),0),fB=P.slice(11).reduce((a,p)=>a+n(p.fp),0);
+  const sum=f=>st.tx.reduce((a,t)=>a+f(t),0),sold=sum(t=>t.t==='trade'?n(t.sell):0),bought=sum(t=>t.t==='trade'?n(t.buy):0),adj=sum(t=>t.t==='adj'?n(t.delta):0),left=leftNow();
+  $('left').textContent=fmt(left);
+  $('usedTxt').textContent=`เริ่ม ${fmt(n(st.budget))} · ขายได้ +${fmt(sold)} · ซื้อ −${fmt(bought)}`+(adj?` · ปรับ ${adj>0?'+':''}${fmt(adj)}`:'')+` · มูลค่าทีม ${fmt(used)}`+(left<0?' — พ้อยติดลบ!':'');
+  $('budBox').classList.toggle('over',left<0);
+  market();
+  $('fpS').textContent=fmt(fS);$('fpB').textContent=fmt(fB);const cap=n(st.fpCap),tot=fS+fB;
+  $('fpT').textContent=cap?`${fmt(tot)}/${fmt(cap)}`:fmt(tot);
+  $('capBox').classList.toggle('ok',!!cap&&tot<=cap);$('capBox').classList.toggle('no',!!cap&&tot>cap);
+  $('capTxt').textContent=!cap?'ใส่ FP ทั้งหมดที่ได้ เพื่อเช็กว่าเกินไหม':tot>cap?`เกิน ${fmt(tot-cap)} FP`:`เหลือได้อีก ${fmt(cap-tot)} FP`;
+  $('val').textContent=used?fmt((fS+fB)/used):0;
+  let bi=-1,bv=-1;P.forEach((p,i)=>{const v=n(p.price)>0?n(p.fp)/n(p.price):-1;if(v>bv){bv=v;bi=i}});
+  document.querySelectorAll('#body tr[data-i]').forEach(t=>t.classList.toggle('best',+t.dataset.i===bi&&bv>0));
+  // pitch
+  const S=P.slice(0,11),cnt={};S.forEach(p=>{if(p.name)cnt[p.pos]=(cnt[p.pos]||0)+1});
+  const seen={};
+  $('rows').innerHTML=S.map(p=>{const k=XY[p.pos]?p.pos:'CAM',j=seen[k]=(seen[k]||0)+1,dy=(j-1)*16*(j%2?1:-1),[a,b]=XY[k];
+   return `<div class="pl${p.name?'':' empty'}" style="left:${100-b}%;top:${Math.max(10,Math.min(90,a+dy))}%"><div class="shirt${k==='GK'?' gk':''}">${p.name?esc(fmt(n(p.fp))):'?'}</div><b>${esc(p.name||'ว่าง')}</b><i>${esc(k)} · ${esc(fmt(n(p.price)))} พ้อย</i></div>`}).join('');
+  const miss=POS.filter(k=>!cnt[k]),dup=POS.filter(k=>cnt[k]>1);
+  $('pstat').innerHTML=(miss.length?`<div class="warn">ยังไม่มี: ${miss.join(', ')}${dup.length?' · ซ้ำ: '+dup.join(', '):''}</div>`:`<div class="warn" style="background:var(--grass)">4-2-3-1 ครบ 11 ตำแหน่ง</div>`);
+  const pc=PLANS.slice(1).map(o=>[o,P.filter(p=>p.plan===o)]).filter(x=>x[1].length);
+  $('plans').innerHTML=pc.length?pc.map(([o,a])=>`<span>${esc(o)} <b>${a.length}</b> คน: ${a.map(p=>esc(p.name||'(ว่าง)')).join(', ')}</span>`).join(''):'<span class="mut">ยังไม่ได้กำหนดแผนให้นักเตะคนไหน</span>';
+  {const hs=P.slice(0,11).filter(p=>p.name).length,hb=P.slice(11).filter(p=>p.name).length,ok=hs===11&&hb===7;
+   const t=ok?'รายชื่อครบ 18 คน ✓':'รายชื่อไม่ครบ ('+(hs+hb)+'/18) · '+[hs<11?`ขาดตัวจริง ${11-hs} คน`:'',hb<7?`ขาดตัวสำรอง ${7-hb} คน`:''].filter(Boolean).join(' · ');
+   $('full').className='full'+(ok?'':' no');$('full').innerHTML=esc(t)+` <span>(ตัวจริง ${hs}/11 · สำรอง ${hb}/7)</span>`;
+   $('pstat').insertAdjacentHTML('afterbegin',`<div class="warn" style="background:${ok?'var(--grass)':'var(--bad)'}">${esc(t)}</div>`);}
+  save();
+}
+
+let typing=false;
+$('body').addEventListener('change',e=>{const t=e.target;
+  if(t.classList.contains('place')&&t.value!==''){const k=+t.closest('tr[data-p]').dataset.p,j=+t.value,cur=st.players[j],p=st.pool[k];snap();
+    st.pool.splice(k,1);if(cur.name||n(cur.price))st.pool.push(cur);st.players[j]=p;table();calc();
+    $('msg').textContent=`${p.name} ลง${j<11?'ตัวจริง '+(j+1):'สำรอง '+(j-10)} แล้ว`+(cur.name?` · ${cur.name} ย้ายไปรอจัด`:'');
+    const row=document.querySelector(`#body tr[data-i="${j}"]`);if(row){row.classList.add('flash');setTimeout(()=>row.classList.remove('flash'),1500)}return}
+  if(!t.classList.contains('swap')||!t.value)return;
+  const i=+t.closest('tr[data-i]').dataset.i,v=t.value,me=st.players[i],occ=me.name||n(me.price);snap();
+  if(v[0]==='s'){const j=+v.slice(1);[st.players[i],st.players[j]]=[st.players[j],me]}
+  else if(v[0]==='p'){const k=+v.slice(1),p=st.pool.splice(k,1)[0];st.players[i]=p;if(occ)st.pool.push(me)}
+  else if(v==='out'){st.pool.push(me);st.players[i]={name:'',pos:me.pos,price:0,fp:0,plan:''}}
+  table();calc();$('msg').textContent='จัดทีมแล้ว';
+  const row=document.querySelector(`#body tr[data-i="${i}"]`);if(row){row.classList.add('flash');setTimeout(()=>row.classList.remove('flash'),1500)}
+});
+$('body').addEventListener('focusin',()=>{if(!typing){snap();typing=true}});
+$('body').addEventListener('focusout',()=>{typing=false});
+$('body').addEventListener('input',e=>{const t=e.target,tr=t.closest('tr[data-i],tr[data-p]');if(!tr||!t.dataset.k)return;(tr.dataset.p!==undefined?st.pool[+tr.dataset.p]:st.players[+tr.dataset.i])[t.dataset.k]=t.value;if(t.dataset.k==='con')t.classList.toggle('exp',t.value!==''&&n(t.value)<=0);calc()});
+$('budget').addEventListener('focus',snap);
+$('tokIn').addEventListener('focus',snap);
+$('tokIn').addEventListener('input',e=>{st.token=e.target.value;$('tok').textContent=fmt(n(st.token));save()});
+$('fpCap').addEventListener('focus',snap);
+$('fpCap').addEventListener('input',e=>{st.fpCap=e.target.value;calc()});
+$('budget').addEventListener('input',e=>{st.budget=e.target.value;calc()});
+function renew(k,y){const e=st.exp.splice(k,1)[0];e.p.con=y;
+  if(e.from>=0&&!st.players[e.from].name&&!n(st.players[e.from].price)){st.players[e.from]=e.p;return `${e.p.name} ต่อสัญญา ${y} ปี กลับเข้า${e.from<11?'ตัวจริง '+(e.from+1):'สำรอง '+(e.from-10)} แล้ว`}
+  st.pool.push(e.p);return `${e.p.name} ต่อสัญญา ${y} ปี · ช่องเดิมมีคนแล้ว เลยไปอยู่แถวซื้อมาใหม่ (กดจัดลงทีมได้)`}
+function release(k){const e=st.exp.splice(k,1)[0];st.tx.push({t:'trade',date:today(),out:e.p.name+' (หมดสัญญา)',sell:0,paid:n(e.p.price),in:'',buy:0,delta:0});return `${e.p.name} ไม่ต่อสัญญา ขายออก 0 พ้อย`}
+$('expBox').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;snap();let m='';
+  if(a==='yes'||a==='no'){const li=b.closest('li'),k=+li.dataset.x;m=a==='yes'?renew(k,Math.max(1,Math.round(n(li.querySelector('input').value)))):release(k)}
+  else if(a==='yesall'){const c=st.exp.length;for(let i=c-1;i>=0;i--)renew(i,1);m=`ต่อสัญญาทุกคน 1 ปีแล้ว (${c} คน)`}
+  else{const c=st.exp.length;for(let i=c-1;i>=0;i--)release(i);m=`ไม่ต่อสัญญา ขายออก 0 พ้อย ${c} คน`}
+  table();calc();$('seaMsg').textContent=m});
+const everyone=()=>[...st.players,...st.pool].filter(p=>p.name||n(p.price));
+$('endSea').addEventListener('click',()=>{snap();st.season=(n(st.season)||1)+1;let ex=[];
+  everyone().forEach(p=>{if(p.con===undefined||p.con==='')return;p.con=Math.max(0,n(p.con)-1);if(p.con===0)ex.push(p.name)});
+  const blank=p=>({name:'',pos:p.pos,price:0,fp:0,plan:''});
+  st.players.forEach((p,i)=>{if(p.name&&p.con===0){st.exp.push({p,from:i});st.players[i]=blank(p)}});
+  st.pool=st.pool.filter(p=>{if(p.name&&p.con===0){st.exp.push({p,from:-1});return false}return true});
+  table();calc();$('seaMsg').textContent=`เริ่มซีซั่น ${st.season} แล้ว · สัญญาทุกคนลด 1 ปี`+(ex.length?` · หมดสัญญา ย้ายไปรอต่อสัญญา: ${ex.join(', ')}`:'')+' (กดย้อนกลับได้ถ้ากดผิด)'});
+$('rGo').addEventListener('click',()=>{const y=Math.round(n($('rYears').value));if(y<=0)return;const t=$('rTarget').value;snap();
+  const list=t==='all'?everyone():[t[0]==='i'?st.players[+t.slice(1)]:st.pool[+t.slice(1)]];
+  list.forEach(p=>p.con=n(p.con)+y);table();calc();
+  $('seaMsg').textContent=t==='all'?`ต่อสัญญาทุกคน +${y} ปีแล้ว`:`ต่อสัญญา ${list[0].name} +${y} ปี · ตอนนี้เหลือ ${fmt(n(list[0].con))} ปี`});
+$('sortFp').addEventListener('click',()=>{snap();const s=st.players.slice(0,11).sort((a,b)=>n(b.fp)-n(a.fp));st.players=[...s,...st.players.slice(11)];table();calc()});
+const firstEmpty=()=>{const e=st.players.findIndex(p=>!p.name&&!n(p.price));return e<0?0:e};
+const isEmpty=p=>!p.name&&!n(p.price);
+const pickDest=()=>{const i=+$('tSlot').value,pos=$('tPos').value;
+  if(i>=0&&st.players[i].pos===pos)return i;
+  const m=st.players.findIndex(p=>isEmpty(p)&&p.pos===pos);if(m>=0)return m;
+  if(i>=0)return i;const e=st.players.findIndex(isEmpty);return e};
+
+$('tSlot').addEventListener('change',()=>{const i=+$('tSlot').value;if(i<=-100){const p=st.pool[-100-i];$('tSell').value=n(p.price);preview();return}if(i<0){$('tSell').value='';preview();return}const p=st.players[i];$('tSell').value=n(p.price);$('tPos').value=p.pos;preview()});
+['tSell','tBuy','tName'].forEach(id=>$(id).addEventListener('input',preview));
+['tRole','tRep','tPos'].forEach(id=>$(id).addEventListener('change',preview));
+$('tDest').addEventListener('change',preview);
+$('tGo').addEventListener('click',()=>{
+  const i=+$('tSlot').value,name=$('tName').value.trim(),k=i<=-100?-100-i:-1;
+  const old=i>=0?st.players[i]:k>=0?st.pool[k]:null,out=old?old.name:i===-1?$('tOut').value.trim():'';
+  const sell=i===-2?0:n($('tSell').value),buy=name?n($('tBuy').value):0;
+  if(i===-2&&!name){$('tDiff').textContent='ใส่ชื่อนักเตะที่จะซื้อก่อน';return}
+  if(i===-1&&!out&&!name){$('tDiff').textContent='พิมพ์ชื่อนักเตะที่ขาย หรือใส่นักเตะที่ซื้อ';return}
+  if(old&&!old.name&&!n(old.price)&&!name){$('tDiff').textContent='ใส่ชื่อนักเตะที่จะซื้อก่อน';return}
+  const destNow=name?repView():-1;
+  snap();
+  st.tx.push({t:'trade',date:today(),out,sell,paid:old?n(old.price):0,in:name,buy,delta:sell-buy});
+  const blank=p=>({name:'',pos:p.pos,price:0,fp:0,plan:''});
+  if(i>=0)st.players[i]=blank(old);
+  if(k>=0)st.pool.splice(k,1);
+  if(i===-1&&out){const lo=out.toLowerCase(),m=st.players.findIndex(p=>p.name.trim().toLowerCase()===lo);
+    if(m>=0)st.players[m]=blank(st.players[m]);else{const q=st.pool.findIndex(p=>p.name.trim().toLowerCase()===lo);if(q>=0)st.pool.splice(q,1)}}
+  let msg=out?`ขาย ${out} แล้ว (ออกจากทีม)`:'';
+  let placed=-1;
+  if(name){const np={name,pos:$('tPos').value,price:buy,fp:n($('tFp').value),plan:'',con:$('tCon').value},d=destNow;
+    if(d>=0){const cur=st.players[d];if(cur.name||n(cur.price))st.pool.push(cur);st.players[d]=np;placed=d;msg+=(msg?' · ':'')+`ซื้อ ${name} ลง${d<11?'ตัวจริง '+(d+1):'สำรอง '+(d-10)} แล้ว`+(cur.name?` · ${cur.name} ไปรอจัด`:'')}
+    else{st.pool.push(np);msg+=(msg?' · ':'')+`ซื้อ ${name} แล้ว · อยู่ในตารางแถว "ซื้อมาใหม่"`}}
+  $('tOut').value='';$('tCon').value='';$('tName').value='';$('tBuy').value=0;$('tFp').value=0;
+  table();calc();$('tSlot').dispatchEvent(new Event('change'));$('msg').textContent=msg;$('tDiff').textContent=msg;
+  if(name){const row=document.querySelector(placed>=0?`#body tr[data-i="${placed}"]`:`#body tr[data-p="${st.pool.length-1}"]`);if(row){row.scrollIntoView({block:'center',behavior:'smooth'});row.classList.add('flash');setTimeout(()=>row.classList.remove('flash'),2500)}}
+});
+$('aGo').addEventListener('click',()=>{
+  const a=n($('aAmt').value);if(!a)return;
+  snap();st.tx.push({t:'adj',date:today(),delta:a,note:$('aNote').value.trim()});
+  $('aAmt').value='';$('aNote').value='';calc();
+});
+$('clear').addEventListener('click',()=>{snap();st.season=1;st.exp=[];st.tx=[];st.pool=[];st.budget=0;st.token=0;st.players=st.players.map((p,i)=>({name:'',pos:POS[i%11],price:0,fp:0,plan:''}));table();calc();$('msg').textContent='ล้างแล้ว กด "ย้อนกลับ" ถ้าเผลอกด'});
+$('undo').addEventListener('click',()=>{const h=hist.pop();if(!h)return;st=JSON.parse(h);table();calc();$('undo').disabled=!hist.length});
+$('copy').addEventListener('click',async()=>{
+  const P=st.players,L=p=>`${p.pos} ${p.name||'-'} | ${fmt(n(p.price))} พ้อย | FP ${fmt(n(p.fp))}${p.con!==undefined&&p.con!==''?' | สัญญา '+fmt(n(p.con))+' ปี':''}${p.plan?' | แผน: '+p.plan:''}`;
+  const txt=`ตัวจริง\n${P.slice(0,11).map(L).join('\n')}\n\nสำรอง\n${P.slice(11).map(L).join('\n')}\n\nพ้อยคงเหลือ ${$('left').textContent} | FP ตัวจริง ${$('fpS').textContent} | FP รวม ${$('fpT').textContent} | โทเค่น ${fmt(n(st.token))}`;
+  try{await navigator.clipboard.writeText(txt);$('msg').textContent='คัดลอกสรุปทีมแล้ว'}catch(e){$('msg').textContent='คัดลอกไม่ได้ในหน้านี้'}
+});
+table();calc();$('tSlot').dispatchEvent(new Event('change'));
+}
+</script>
+</body>
+</html>
