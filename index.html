@@ -46,11 +46,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .pl b{font-size:12px;font-weight:600;line-height:1.2;margin-top:3px;background:rgba(0,0,0,.45);padding:1px 6px;border-radius:6px;max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pl i{font-style:normal;font-size:11px;color:var(--acc);white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .warn{display:inline-block;margin:8px 6px 0 0;line-height:1.3;background:var(--bad);color:#fff;font-size:13px;padding:2px 10px;border-radius:8px}
-.sum{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:12px}
+.sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:stretch}.sum .col,.sum .kv{display:contents}
+.sum .big .n,.sum .tok .n,.kv .big .n{font-size:clamp(30px,3.4vw,44px);line-height:1.05}.sum .bud input{width:110px}.sum .bud{gap:6px}.sum .bud label{font-size:13px;color:var(--mut)}.sum .big{display:flex;flex-direction:column;gap:6px}
 .big{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
 .big .n{font-size:clamp(40px,6vw,60px);font-weight:800;line-height:1}
 .big.over .n{color:var(--bad)}
-.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.kv .big{display:flex;flex-direction:column;justify-content:space-between}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr 1fr;grid-auto-flow:column;gap:12px}.kv{align-self:start;align-items:stretch}.kv .big{display:flex;flex-direction:column;gap:6px}
 .kv .big .n{font-size:30px}
 .col{display:flex;flex-direction:column;gap:12px}
 .trow{display:flex;align-items:center;gap:14px;margin:6px 0 10px}
@@ -65,7 +66,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) #capBox.ok{background:#16351f}:root:not([data-theme=light]) #capBox.no{background:#3a1714}}
 .bud{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .bud input{width:130px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:right}
-@media(max-width:900px){.sum{grid-template-columns:minmax(0,1fr)}}@media(max-width:600px){.shirt.face{width:34px;height:34px}.kv{grid-template-columns:repeat(2,minmax(0,1fr))}.pl{width:58px}.pl i{display:none}.shirt{width:28px;height:28px;font-size:12px}.pl b{font-size:10px;max-width:58px;padding:0 4px}}
+@media(max-width:1000px){.sum{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:600px){.sum{grid-template-columns:repeat(2,minmax(0,1fr))}#capBox{grid-column:1/-1}}@media(max-width:600px){.shirt.face{width:34px;height:34px}.kv{grid-template-columns:repeat(2,minmax(0,1fr))}.pl{width:58px}.pl i{display:none}.shirt{width:28px;height:28px;font-size:12px}.pl b{font-size:10px;max-width:58px;padding:0 4px}}
 </style>
 <section class="band">
   <h1>คำนวณ FP และพ้อยซื้อตัว</h1>
@@ -99,7 +100,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
         <div class="big"><div class="mut">FP ตัวจริง</div><div class="n" id="fpS">0</div></div>
         <div class="big"><div class="mut">FP ตัวสำรอง</div><div class="n" id="fpB">0</div></div>
         <div class="big" id="capBox"><div class="mut">FP รวม ตัวจริง+สำรอง</div><div class="n" id="fpT">0</div><label class="cap">FP ทั้งหมดได้ <input id="fpCap" type="number" inputmode="decimal" step="any" placeholder="เช่น 100" aria-label="FP ทั้งหมดที่ได้"></label><div class="mut" id="capTxt"></div></div>
-        <div class="big"><div class="mut">FP ต่อ 1 พ้อย</div><div class="n" id="val">0</div></div>
+        <div class="big" hidden><div class="mut">FP ต่อ 1 พ้อย</div><div class="n" id="val">0</div></div>
       </div>
     </div>
   </div>
@@ -162,6 +163,43 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <div class="note" id="msg">แถบสีเหลืองด้านซ้าย = นักเตะที่คุ้มที่สุด (FP ต่อพ้อยสูงสุด) ข้อมูลบันทึกไว้ในเบราว์เซอร์นี้อัตโนมัติ</div>
 </section>
 
+<style>
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr);gap:14px;margin-top:12px}
+.cmp .box label{display:flex;flex-direction:column;font-size:14px;color:var(--mut);gap:4px}
+.cmp .box input,.cmp .box select{min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.cmp .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cmpo .face{display:flex;align-items:center;gap:10px}.cmpo .face img,.cmpo .face span.ph0{width:48px;height:48px;border-radius:50%;object-fit:cover;background:var(--line);flex:none}
+.cmpo .big2{font-size:34px;font-weight:800;line-height:1}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;text-align:center}
+.vs .d{font-weight:800;font-size:18px;padding:2px 10px;border-radius:999px;background:var(--line)}
+.vs .d.up{background:#d8f1df;color:var(--grass)}.vs .d.dn{background:#fde2df;color:var(--bad)}
+.res2{border-radius:14px;padding:12px;color:#fff;background:var(--grass)}.res2.no{background:var(--bad)}.res2.na{background:#5b6b5f}
+.res2 .big2{font-size:38px}.res2 small{display:block;opacity:.9;font-size:14px}
+@media(max-width:900px){.cmp{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band">
+  <h2>เปรียบเทียบนักเตะ</h2>
+  <div class="mut">เลือกนักเตะในทีม แล้วใส่ข้อมูลตัวที่คาดว่าจะซื้อมาแทน ดูว่า FP รวมจะเกินไหม และพ้อยจะเหลือเท่าไร (ยังไม่เปลี่ยนทีมจริง)</div>
+  <div class="cmp">
+    <div class="box">
+      <h3>ตัวในทีม</h3>
+      <label>เลือกนักเตะ<select id="cOld"></select></label>
+      <div class="cmpo" id="cOldV"></div>
+      <label>ขายตัวนี้ได้ (พ้อย)<input id="cSell" type="number" inputmode="decimal" step="any" placeholder="ไม่ขาย = เว้นว่าง"></label>
+    </div>
+    <div class="box">
+      <h3>ตัวที่จะเสริม</h3>
+      <label>ชื่อ<input id="cName" placeholder="ชื่อนักเตะ"></label>
+      <div class="two">
+        <label>FP<input id="cFp" type="number" inputmode="decimal" step="any" placeholder="0"></label>
+        <label>ราคา (พ้อย)<input id="cBuy" type="number" inputmode="decimal" step="any" placeholder="0"></label>
+      </div>
+      <label>ตำแหน่ง<select id="cPos"></select></label>
+      <button class="pri" id="cSend">ส่งไปตลาดซื้อขาย</button>
+    </div>
+    <div class="box cmpo" id="cRes"></div>
+  </div>
+</section>
 <style>
 .mk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:12px}
 .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
@@ -344,6 +382,22 @@ function crRender(){crClamp();const cv=$('cc'),c=crDraw(cv,1);c.save();c.fillSty
 function cropFile(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
   im.onload=()=>{CR.im=im;CR.z=1;CR.ox=0;CR.oy=0;$('cz').value=1;CR.done=v=>{URL.revokeObjectURL(u);$('crop').hidden=true;res(v)};$('crop').hidden=false;crRender()};
   im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
+function cmpRender(){
+  const P=st.players,sel=$('cOld'),v=sel.value;
+  sel.innerHTML='<option value="-1">ไม่แทนใคร (ใส่ช่องว่าง)</option>'+P.map((p,i)=>p.name?`<option value="${i}">${i<11?'ตัวจริง':'สำรอง'}: ${esc(p.name)} (${esc(p.pos)}) FP ${esc(fmt(n(p.fp)))}</option>`:'').join('');
+  if([...sel.options].some(o=>o.value===v))sel.value=v;
+  if(!$('cPos').options.length)$('cPos').innerHTML=OPTS.map(o=>`<option>${o}</option>`).join('');
+  const i=+sel.value,old=i>=0?P[i]:null,nf=n($('cFp').value),of=old?n(old.fp):0,d=nf-of;
+  $('cOldV').innerHTML=old?`<div class="face">${okImg(old.img)?`<img src="${old.img}" alt="">`:'<span class="ph0"></span>'}<div><b>${esc(old.name)}</b><div class="mut">${esc(old.pos)} · ราคา ${esc(fmt(n(old.price)))} · สัญญา ${esc(old.con===undefined||old.con===''?'-':fmt(n(old.con)))} ปี</div></div></div><div class="mut">FP</div><div class="big2">${esc(fmt(of))}</div>`:'<div class="mut">จะใส่ตัวใหม่ลงช่องว่าง ไม่มีใครออก</div>';
+  const tot=P.reduce((a,p)=>a+n(p.fp),0),nt=tot-of+nf,cap=n(st.fpCap),empties=P.filter(p=>!p.name&&!n(p.price)).length;
+  const after=leftNow()+n($('cSell').value)-n($('cBuy').value),nm=$('cName').value.trim()||'ตัวใหม่';
+  const cls=!cap?'na':nt<=cap?'':'no';
+  $('cRes').innerHTML=`<h3>ผลเปรียบเทียบ</h3>
+   <div class="vs"><div><div class="mut">${esc(old?old.name:'ช่องว่าง')}</div><div class="big2">${esc(fmt(of))}</div></div><div class="d ${d>0?'up':d<0?'dn':''}">${d>0?'+':''}${esc(fmt(d))}</div><div><div class="mut">${esc(nm)}</div><div class="big2">${esc(fmt(nf))}</div></div></div>
+   <div class="res2 ${cls}"><small>FP รวมหลังเปลี่ยน (ตัวจริง+สำรอง)</small><div class="big2">${esc(fmt(nt))}${cap?'/'+esc(fmt(cap)):''}</div><small>${!cap?'ใส่ "FP ทั้งหมดได้" ด้านบน เพื่อเช็กว่าเกินไหม':nt<=cap?`ไม่เกิน · เหลือได้อีก ${esc(fmt(cap-nt))} FP`:`เกิน ${esc(fmt(nt-cap))} FP`}</small></div>
+   <div class="res2 ${after<0?'no':''}" style="${after<0?'':'background:#b8860b'}"><small>พ้อยคงเหลือหลังซื้อขาย</small><div class="big2">${esc(fmt(after))}</div><small>ตอนนี้มี ${esc(fmt(leftNow()))} พ้อย${after<0?' · พ้อยไม่พอ':''}</small></div>
+   ${i<0&&!empties?'<div class="mut" style="color:var(--bad)">ทีมเต็ม 18 คน ต้องเลือกคนที่จะออกก่อน</div>':''}`;
+}
 function swapOpts(i){
   const me=st.players[i],occ=me.name||n(me.price);
   const o=['<option value="">⇄ เลือก</option>'];
@@ -415,6 +469,7 @@ function calc(){
    const t=ok?'รายชื่อครบ 18 คน ✓':'รายชื่อไม่ครบ ('+(hs+hb)+'/18) · '+[hs<11?`ขาดตัวจริง ${11-hs} คน`:'',hb<7?`ขาดตัวสำรอง ${7-hb} คน`:''].filter(Boolean).join(' · ');
    $('full').className='full'+(ok?'':' no');$('full').innerHTML=esc(t)+` <span>(ตัวจริง ${hs}/11 · สำรอง ${hb}/7)</span>`;
    $('pstat').insertAdjacentHTML('afterbegin',`<div class="warn" style="background:${ok?'var(--grass)':'var(--bad)'}">${esc(t)}</div>`);}
+  cmpRender();
   save();
 }
 
@@ -494,6 +549,14 @@ $('bkCp').addEventListener('click',async()=>{const t=bkData();$('bkOut').hidden=
   catch(e){$('bkOut').select();bkMsg('คัดลอกอัตโนมัติไม่ได้ กดค้างที่กล่องรหัสแล้วเลือกคัดลอกเอง',true)}});
 $('bkFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{restore(String(rd.result));e.target.value=''};rd.readAsText(f)});
 $('bkGo').addEventListener('click',()=>{const t=$('bkIn').value;if(!t.trim()){bkMsg('วางรหัสสำรองก่อน');return}restore(t);$('bkIn').value=''});
+['cOld','cPos'].forEach(id=>$(id).addEventListener('change',cmpRender));
+['cSell','cName','cFp','cBuy'].forEach(id=>$(id).addEventListener('input',cmpRender));
+$('cOld').addEventListener('change',()=>{const i=+$('cOld').value;if(i>=0){$('cPos').value=st.players[i].pos;$('cSell').value=n(st.players[i].price)}else $('cSell').value='';cmpRender()});
+$('cSend').addEventListener('click',()=>{const i=+$('cOld').value;
+  $('tSlot').value=i>=0?i:-2;$('tSlot').dispatchEvent(new Event('change'));if(i>=0)$('tSell').value=$('cSell').value||0;
+  $('tName').value=$('cName').value;$('tPos').value=$('cPos').value;$('tBuy').value=n($('cBuy').value);$('tFp').value=n($('cFp').value);
+  if(i>=0)$('tRole').value=i<11?'s':'b';preview();$('tName').scrollIntoView({behavior:'smooth',block:'center'});
+  $('tDiff').textContent='ข้อมูลจากหน้าเปรียบเทียบ ตรวจแล้วกด "ยืนยันซื้อขาย"'});
 $('sortFp').addEventListener('click',()=>{snap();const s=st.players.slice(0,11).sort((a,b)=>n(b.fp)-n(a.fp));st.players=[...s,...st.players.slice(11)];table();calc()});
 const firstEmpty=()=>{const e=st.players.findIndex(p=>!p.name&&!n(p.price));return e<0?0:e};
 const isEmpty=p=>!p.name&&!n(p.price);
