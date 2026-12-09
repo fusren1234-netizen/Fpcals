@@ -254,6 +254,22 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <div id="bkMsg" class="mut" style="margin-top:10px"></div>
 </section>
 
+<style>
+.crop{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:50;padding:16px}
+.cbox{background:var(--card);color:var(--ink);border-radius:16px;padding:16px;width:min(360px,100%);display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.cbox h3{margin:0;font-size:20px}#cc{width:100%;aspect-ratio:1;touch-action:none;border-radius:12px;background:#111;cursor:grab;display:block}
+.cbox label{display:flex;align-items:center;gap:10px;font-size:14px}.cbox input[type=range]{flex:1;accent-color:var(--grass);min-height:32px}
+.cbox .row2{display:flex;gap:8px;justify-content:flex-end}.cbox .row2 button{flex:1}
+</style>
+<div id="crop" class="crop" hidden role="dialog" aria-modal="true" aria-label="จัดรูปนักเตะ">
+  <div class="cbox">
+    <h3>จัดรูปนักเตะ</h3>
+    <div class="mut">ลากรูปเพื่อเลือกมุม · ซูมด้วยแถบด้านล่างหรือใช้สองนิ้ว</div>
+    <canvas id="cc" width="560" height="560"></canvas>
+    <label>ซูม<input type="range" id="cz" min="1" max="5" step="0.01" value="1" aria-label="ซูม"></label>
+    <div class="row2"><button id="cNo">ยกเลิก</button><button class="pri" id="cOk">ใช้รูปนี้</button></div>
+  </div>
+</div>
 <script>
 {
 const POS=['GK','LB','LCB','RCB','RB','LDM','RDM','LAM','CAM','RAM','ST'];
@@ -318,8 +334,15 @@ function repView(){const sl=roleSlots(),d=roleDest(),show=d===null;$('tRepL').hi
   return show?+$('tRep').value:d}
 const okImg=u=>typeof u==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u);
 function phCell(p){return `<label class="ph" title="เพิ่ม/เปลี่ยนรูป">${okImg(p.img)?`<img src="${p.img}" alt="">`:'<span>+รูป</span>'}<input type="file" accept="image/*" class="phf" aria-label="เลือกรูปนักเตะ"></label>`+(okImg(p.img)?'<button type="button" class="phx" aria-label="ลบรูป">×</button>':'')}
-function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const S=120,c=document.createElement('canvas');c.width=c.height=S;
-  const m=Math.min(im.width,im.height),sx=(im.width-m)/2,sy=Math.max(0,(im.height-m)/2-m*.08);c.getContext('2d').drawImage(im,sx,sy,m,m,0,0,S,S);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.8))};
+const CR={im:null,z:1,ox:0,oy:0,pts:new Map(),pd:0,done:null};
+function crDraw(cv,k){const c=cv.getContext('2d'),W=cv.width,{im}=CR,s=560/Math.min(im.width,im.height)*CR.z*k,w=im.width*s,h=im.height*s;
+  c.fillStyle='#111';c.fillRect(0,0,W,W);c.drawImage(im,W/2+CR.ox*k-w/2,W/2+CR.oy*k-h/2,w,h);return c}
+function crClamp(){const s=560/Math.min(CR.im.width,CR.im.height)*CR.z,mx=Math.max(0,(CR.im.width*s-560)/2),my=Math.max(0,(CR.im.height*s-560)/2);
+  CR.ox=Math.max(-mx,Math.min(mx,CR.ox));CR.oy=Math.max(-my,Math.min(my,CR.oy))}
+function crRender(){crClamp();const cv=$('cc'),c=crDraw(cv,1);c.save();c.fillStyle='rgba(0,0,0,.55)';c.beginPath();c.rect(0,0,560,560);c.arc(280,280,270,0,Math.PI*2,true);c.fill('evenodd');
+  c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();c.arc(280,280,270,0,Math.PI*2);c.stroke();c.restore()}
+function cropFile(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{CR.im=im;CR.z=1;CR.ox=0;CR.oy=0;$('cz').value=1;CR.done=v=>{URL.revokeObjectURL(u);$('crop').hidden=true;res(v)};$('crop').hidden=false;crRender()};
   im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
 function swapOpts(i){
   const me=st.players[i],occ=me.name||n(me.price);
@@ -396,10 +419,22 @@ function calc(){
 }
 
 let typing=false;
+{const cv=$('cc'),sc=()=>560/cv.clientWidth;
+  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);CR.pts.set(e.pointerId,[e.clientX,e.clientY]);if(CR.pts.size===2){const[a,b]=[...CR.pts.values()];CR.pd=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+  cv.addEventListener('pointermove',e=>{if(!CR.pts.has(e.pointerId))return;const [px,py]=CR.pts.get(e.pointerId);CR.pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(CR.pts.size===1){CR.ox+=(e.clientX-px)*sc();CR.oy+=(e.clientY-py)*sc()}
+    else if(CR.pts.size===2){const[a,b]=[...CR.pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(CR.pd){CR.z=Math.max(1,Math.min(5,CR.z*d/CR.pd));$('cz').value=CR.z}CR.pd=d}
+    crRender()});
+  const up=e=>{CR.pts.delete(e.pointerId);CR.pd=0};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  cv.addEventListener('wheel',e=>{e.preventDefault();CR.z=Math.max(1,Math.min(5,CR.z*(e.deltaY<0?1.08:1/1.08)));$('cz').value=CR.z;crRender()},{passive:false});
+  $('cz').addEventListener('input',e=>{CR.z=+e.target.value;crRender()});
+  $('cNo').addEventListener('click',()=>CR.done&&CR.done(null));
+  $('crop').addEventListener('click',e=>{if(e.target.id==='crop')CR.done&&CR.done(null)});
+  $('cOk').addEventListener('click',()=>{const o=document.createElement('canvas');o.width=o.height=160;crDraw(o,160/560);CR.done(o.toDataURL('image/jpeg',.85))});}
 const rowP=el=>{const tr=el.closest('tr[data-i],tr[data-p]');return tr.dataset.p!==undefined?st.pool[+tr.dataset.p]:st.players[+tr.dataset.i]};
 $('body').addEventListener('click',e=>{const b=e.target.closest('.phx');if(!b)return;e.preventDefault();snap();delete rowP(b).img;table();calc()});
 $('body').addEventListener('change',async e=>{const t=e.target;
-  if(t.classList.contains('phf')){const f=t.files[0];if(!f)return;const p=rowP(t);try{const d=await shrink(f);snap();p.img=d;table();calc();$('msg').textContent=`ใส่รูป ${p.name||'นักเตะ'} แล้ว`}catch(_){$('msg').textContent='เปิดรูปนี้ไม่ได้ ลองรูปอื่น'}return}
+  if(t.classList.contains('phf')){const f=t.files[0];if(!f)return;const p=rowP(t);try{const d=await cropFile(f);t.value='';if(!d)return;snap();p.img=d;table();calc();$('msg').textContent=`ใส่รูป ${p.name||'นักเตะ'} แล้ว`}catch(_){$('msg').textContent='เปิดรูปนี้ไม่ได้ ลองรูปอื่น'}return}
   if(t.classList.contains('place')&&t.value!==''){const k=+t.closest('tr[data-p]').dataset.p,j=+t.value,cur=st.players[j],p=st.pool[k];snap();
     st.pool.splice(k,1);if(cur.name||n(cur.price))st.pool.push(cur);st.players[j]=p;table();calc();
     $('msg').textContent=`${p.name} ลง${j<11?'ตัวจริง '+(j+1):'สำรอง '+(j-10)} แล้ว`+(cur.name?` · ${cur.name} ย้ายไปรอจัด`:'');
